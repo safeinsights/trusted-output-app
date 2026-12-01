@@ -102,6 +102,22 @@ describe('server (integration)', () => {
         expect(await res.json()).toEqual({ error: 'Request body is not valid JSON' })
     })
 
+    it.each(['upload', 'logs'])('non-form-data body on /%s returns 400', async (route) => {
+        const res = await fetch(`${baseUrl}/api/job/${uuidv4()}/${route}`, {
+            method: 'POST',
+            headers: { 'content-type': 'text/plain' },
+            body: 'not form data',
+        })
+        expect(res.status).toBe(400)
+        expect(await res.json()).toEqual({ error: 'Request body is not valid form data' })
+    })
+
+    it.each(['%E0', '%ZZ'])('malformed percent-escape %s in the path returns 400', async (jobId) => {
+        const res = await fetch(`${baseUrl}/api/job/${jobId}/upload`, { method: 'POST' })
+        expect(res.status).toBe(400)
+        expect(await res.json()).toEqual({ error: 'Path contains an invalid percent-encoding' })
+    })
+
     it('rejects an oversized body with 413', async () => {
         const res = await postOversizedHeader(`/api/job/${uuidv4()}/upload`, MAX_UPLOAD_BYTES + 1)
 

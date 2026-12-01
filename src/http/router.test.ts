@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { Router, type RouteHandler } from './router'
+import { Router, BadRequestError, type RouteHandler } from './router'
 
 const ok: RouteHandler = () => new Response('ok')
 
@@ -36,5 +36,19 @@ describe('Router', () => {
         const r = new Router()
         r.register('PUT', '/api/job/:jobId', ok)
         expect(r.match('PUT', '/api/job/abc/extra')).toBeNull()
+    })
+
+    it('throws BadRequestError for a malformed percent-escape in a param', () => {
+        const r = new Router()
+        r.register('POST', '/api/job/:jobId/logs', ok)
+        expect(() => r.match('POST', '/api/job/%E0/logs')).toThrow(BadRequestError)
+        expect(() => r.match('POST', '/api/job/%E0/logs')).toThrow('Path contains an invalid percent-encoding')
+    })
+
+    it('decodes params only after a full route match', () => {
+        const r = new Router()
+        r.register('POST', '/api/job/:jobId/logs', ok)
+        expect(r.match('POST', '/api/job/%E0/extra')).toBeNull()
+        expect(r.match('GET', '/api/job/%E0/logs')).toBeNull()
     })
 })

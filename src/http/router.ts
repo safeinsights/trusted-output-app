@@ -23,6 +23,13 @@ const compile = (path: string): { regex: RegExp; keys: string[] } => {
     return { regex: new RegExp(`^${pattern}$`), keys }
 }
 
+export class BadRequestError extends Error {
+    constructor(message: string) {
+        super(message)
+        this.name = 'BadRequestError'
+    }
+}
+
 export class Router {
     private routes: CompiledRoute[] = []
 
@@ -38,7 +45,12 @@ export class Router {
             if (!captured) continue
             const params: RouteParams = {}
             route.keys.forEach((key, index) => {
-                params[key] = decodeURIComponent(captured[index + 1])
+                try {
+                    params[key] = decodeURIComponent(captured[index + 1])
+                } catch {
+                    // decodeURIComponent only throws URIError, for a malformed escape.
+                    throw new BadRequestError('Path contains an invalid percent-encoding')
+                }
             })
             return { handler: route.handler, params }
         }
