@@ -74,6 +74,32 @@ describe('POST /api/job/[jobId]/logs', () => {
         expect(response.status).toBe(400)
         expect((await response.json()).error).toBe('No public keys found for job ID: ' + mockJobId)
     })
+
+    it('should return failure if logs is sent as a file', async () => {
+        const formData = new FormData()
+        formData.append('logs', new Blob(['some log output']), 'logs.txt')
+
+        const req = {
+            formData: async () => formData,
+        } as unknown as Request
+        const params = { jobId: uuidv4() }
+        const response = await uploadLogs(req, params)
+        expect(response.status).toBe(400)
+        expect((await response.json()).error).toBe('logs must be a text field')
+        expect(mgmt.uploadResults).not.toHaveBeenCalled()
+    })
+
+    it('should return failure if the body is not valid form data', async () => {
+        const req = {
+            formData: async () => {
+                throw new TypeError('Could not parse content as FormData.')
+            },
+        } as unknown as Request
+        const params = { jobId: uuidv4() }
+        const response = await uploadLogs(req, params)
+        expect(response.status).toBe(400)
+        expect((await response.json()).error).toBe('Request body is not valid form data')
+    })
 })
 
 describe('POST /api/job/[jobId]/logs with public keys', async () => {

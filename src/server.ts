@@ -1,5 +1,5 @@
 import http from 'node:http'
-import { Router } from '@/http/router'
+import { Router, BadRequestError } from '@/http/router'
 import { toWebRequest, sendWebResponse, requestUrl, PayloadTooLargeError } from '@/http/adapter'
 import { json } from '@/http/json'
 import { assertRequiredEnv, isValidUUID, log } from '@/lib/utils'
@@ -48,6 +48,11 @@ export const server = http.createServer(async (req, res) => {
                 setTimeout(() => socket.destroy(), LINGER_MS).unref()
             })
             await sendWebResponse(res, json({ error: error.message }, 413))
+            return
+        }
+        if (error instanceof BadRequestError) {
+            log(error.message, 'error')
+            await sendWebResponse(res, json({ error: error.message }, 400))
             return
         }
         log('Unhandled error handling request', 'error', error as Error)
